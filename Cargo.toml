@@ -1,0 +1,10 @@
+[package]
+name = "ai-wire"
+version = "0.1.0"
+edition = "2021"
+description = "Shared OpenAI-compatible chat wire layer for glint and rusk"
+license = "MIT"
+repository = "https://github.com/Ron-warrior/ai-wire"
+
+[dependencies]
+serde_json = "1"
