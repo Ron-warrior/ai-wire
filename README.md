@@ -2,7 +2,7 @@
 
 One shared piece of the AI apps: the wire layer for OpenAI-compatible chat.
 
-Used by glint and rusk. Both apps talk the same `/v1/chat/completions` shape.
+Used by: glint, rusk. Both apps talk the same `/v1/chat/completions` shape.
 This crate holds that one implementation so a fix lands in both apps at once.
 
 ## What is in it
