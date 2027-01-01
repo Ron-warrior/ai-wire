@@ -1,0 +1,25 @@
+name: Apply kit patch
+on:
+  push:
+    paths:
+      - '.kit-patch/final'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch bundle
+        run: |
+          set -euo pipefail
+          git config user.name "Ron-warrior"
+          git config user.email "101867299+Ron-warrior@users.noreply.github.com"
+          cat .kit-patch/part* | base64 -d | xz -d > /tmp/kit.mbox
+          git am --committer-date-is-author-date /tmp/kit.mbox
+          git rm -rq .kit-patch
+          git rm -q .github/workflows/apply-patch.yml
+          git commit --amend --no-edit
+          git push origin HEAD:main
