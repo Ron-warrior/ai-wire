@@ -1,0 +1,62 @@
+# Adopt ai-wire
+
+ai-wire is a Rust crate for the OpenAI-compatible chat wire layer. An adopter
+pins one commit in `Cargo.toml` and calls the shared `kit-check` workflow.
+
+## Pin the kit
+
+Add the crate with a fixed commit:
+
+```toml
+[dependencies]
+ai-wire = { git = "https://github.com/Ron-warrior/ai-wire", rev = "<40-character commit>" }
+```
+
+Update `Cargo.lock` after changing the commit. Use the same 40-character commit
+as `kit_commit` in the workflow below.
+
+## Add the one-line check
+
+Create `.github/workflows/kit-check.yml` in the adopter repository:
+
+```yaml
+name: Kit check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kit-check:
+    uses: Ron-warrior/ai-wire/.github/workflows/kit-check.yml@v0.1.0
+    with:
+      kit_commit: <40-character ai-wire commit>
+      adopter_repo: Ron-warrior/<your-repo>
+```
+
+The `uses:` line calls the reusable workflow from the versioned `v0.1.0`
+release. `kit_commit` is the commit to check. `adopter_repo` is the adopter
+repository path, for example `Ron-warrior/glint`.
+
+## What the check runs
+
+The reusable workflow:
+
+1. Checks that `kit_commit` is a 40-character lowercase hex commit and that
+   `adopter_repo` is not empty.
+2. Checks out `Ron-warrior/ai-wire` at exactly `kit_commit`.
+3. Compares `git rev-parse HEAD` with `kit_commit` and fails loudly with a
+   GitHub error annotation if they do not match.
+4. Sets up stable Rust with `dtolnay/rust-toolchain@stable`.
+5. Runs `cargo test --locked`.
+
+## Upgrade the pin
+
+1. Choose the new ai-wire commit.
+2. Change `rev` in `Cargo.toml` and update `Cargo.lock`.
+3. Change `kit_commit` in `.github/workflows/kit-check.yml` to the same commit.
+4. Push and confirm the `Kit check` workflow is green.

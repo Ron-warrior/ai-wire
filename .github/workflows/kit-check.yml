@@ -1,0 +1,61 @@
+name: Kit check
+
+on:
+  workflow_call:
+    inputs:
+      kit_commit:
+        description: 'ai-wire commit to pin (40-character lowercase SHA)'
+        required: true
+        type: string
+      adopter_repo:
+        description: 'Adopter repository path, for example Ron-warrior/glint'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  kit-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate inputs
+        env:
+          KIT_COMMIT: ${{ inputs.kit_commit }}
+          ADOPTER_REPO: ${{ inputs.adopter_repo }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$KIT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::kit_commit must be a 40-character lowercase hex commit, got: $KIT_COMMIT"
+            exit 1
+          fi
+          if [ -z "$ADOPTER_REPO" ]; then
+            echo "::error::adopter_repo must not be empty"
+            exit 1
+          fi
+          echo "adopter repo: $ADOPTER_REPO"
+          echo "pinned ai-wire commit: $KIT_COMMIT"
+
+      - name: Check out ai-wire at pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: Ron-warrior/ai-wire
+          ref: ${{ inputs.kit_commit }}
+
+      - name: Verify checked-out kit commit
+        env:
+          KIT_COMMIT: ${{ inputs.kit_commit }}
+        run: |
+          set -euo pipefail
+          got="$(git rev-parse HEAD)"
+          echo "wanted ai-wire commit: $KIT_COMMIT"
+          echo "checked-out commit:    $got"
+          if [ "$got" != "$KIT_COMMIT" ]; then
+            echo "::error::ai-wire commit mismatch: expected $KIT_COMMIT, got $got"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run ai-wire check
+        run: cargo test --locked

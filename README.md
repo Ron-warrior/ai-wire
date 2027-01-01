@@ -5,6 +5,15 @@ One shared piece of the AI apps: the wire layer for OpenAI-compatible chat.
 Used by: glint at 141c38852b93b889bc59ee9be17525d0718ef08a, rusk at ea478eebe43ff91a473d2a9781041c0081b43ecc. Both apps talk the same `/v1/chat/completions` shape.
 This crate holds that one implementation so a fix lands in both apps at once.
 
+## Kits
+
+This is the ai-wire kit. The other kits in the set are
+[os-kit](https://github.com/Ron-warrior/os-kit),
+[web-kit](https://github.com/Ron-warrior/web-kit) and
+[android-kit](https://github.com/Ron-warrior/android-kit). See [kits.md](kits.md)
+for the full index, and [docs/ADOPT.md](docs/ADOPT.md) for adoption and the CI
+check.
+
 ## What is in it
 
 ### Requests and messages
