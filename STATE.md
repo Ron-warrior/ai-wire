@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Date: 2027-01-01 (round 3)
+Date: 2027-01-01 (round 4)
 
 ## What it does
 
@@ -88,3 +88,35 @@ Both adopters now pin ai-wire at rev
 - Round 2 history: glint-core `diag::tests::tune_roundtrip_keeps_npu_share` was
   fixed to clamp to usable cores; rusk release signing was proven with
   certificate SHA-256 `78a2af37778ff7de5194bc419e2db52f33e217add23016829ac253d8dc728003`.
+
+## Round 4 (2027-01-01)
+
+- Code commit: `ea478eebe43ff91a473d2a9781041c0081b43ecc` (local equivalent
+  `1a7b496`); README docs commit: `a0b02fc5ea11d62a072bf8fca213b4eecf0a996c`
+  (local equivalent `dd12725`). Adds `src/request.rs` with shared
+  `RequestOptions`, `chat_request_body` and `ReplyState`, exported from
+  `src/lib.rs` with unit tests.
+- Rusk completes its ai-wire adoption: duplicate request, stop, usage and SSE
+  helpers are removed from rusk (`src/wire.rs` deleted); rusk imports the
+  shared request/reply/wire helpers and keeps its own provider, network and UI
+  code. Rusk tests: `cargo test --release --workspace` passed 139, failed 0,
+  ignored 2; provider-chain and capability tests pass.
+- Local checks: `cargo test --locked` passed 55, failed 0;
+  `cargo clippy --all-targets -- -D warnings` clean; `cargo fmt --check` clean.
+- README has the short "Use this in 3 steps" section with exact commands and
+  imports; `CHANGELOG.md` covers Rounds 1-4.
+- Final Round 4 kit revision before this STATE commit:
+  `a0b02fc5ea11d62a072bf8fca213b4eecf0a996c` (includes code commit
+  `ea478eebe43ff91a473d2a9781041c0081b43ecc` and the README pin update).
+  This STATE update is pushed through the GitHub integration on top of that
+  revision. Because the STATE commit changes the head and the CI run cannot
+  name its own commit, the final STATE head SHA and the CI run ID/conclusion
+  on that head are recorded in the Round 4 report rather than in this file.
+
+## Adoption (Round 4)
+
+- Rusk pins ai-wire at code commit
+  `ea478eebe43ff91a473d2a9781041c0081b43ecc` in `Cargo.toml` and
+  `Cargo.lock`, and in `README.md`.
+- Glint remains an adopter on the shared wire layer; no glint code change was
+  needed for Round 4.
