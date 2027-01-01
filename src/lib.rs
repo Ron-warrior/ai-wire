@@ -8,15 +8,18 @@
 
 use serde_json::{json, Value};
 
+pub mod capabilities;
 pub mod fallback;
 pub mod models;
 pub mod retry;
 pub mod stream;
 pub mod tools;
 
+pub use capabilities::{Capability, ProviderAccess, ProviderCapabilities};
 pub use fallback::{
     clean_base_url, dedupe_providers, fallback_notice, fallback_reason, model_allowed, models_url,
-    next_matching_index, same_base_url, should_try_next, FallbackChain, ProviderSpec,
+    next_matching_index, next_supporting_provider, next_supporting_provider_all, same_base_url,
+    should_try_next, FallbackChain, ProviderSpec,
 };
 pub use models::{
     model_listed, normalize_model_id, parse_model_ids, parse_models, pick_available_model,

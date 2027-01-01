@@ -45,6 +45,22 @@ This crate holds that one implementation so a fix lands in both apps at once.
   new tool name once, and `finish()` returns calls in index order with
   generated ids (`call_001`, ...) and `"{}"` for missing arguments.
 
+### Provider capabilities
+
+- `Capability` - what a caller can require: `ToolCalls`, `Streaming`, `Vision`.
+- `ProviderAccess` - `Free` (no key) or `Keyed` (API key or token needed).
+- `ProviderCapabilities` - `tool_calls`, `streaming`, `vision`, `max_context`
+  (tokens, `None` when unknown) and `access`. Helpers: `supports`,
+  `supports_all`, `supports_tools`, `is_chat_only`, `is_free`,
+  `requires_key`, `fits_context`, `label` (marks a provider without tool calls
+  as `"Name (chat only)"`) and `to_json` for API status / model listings.
+- `ProviderSpec::with_capabilities` and `supports` attach the model to a
+  fallback-chain entry.
+- `FallbackChain::first_supporting`, `next_supporting`, `next_supporting_all`
+  and the free functions `next_supporting_provider` /
+  `next_supporting_provider_all` pick the next provider that supports a needed
+  capability (or every needed capability) from a fallback chain.
+
 ### Retry and provider fallback
 
 - `WireError` - HTTP / transport / network / config failure with status, error
@@ -58,7 +74,8 @@ This crate holds that one implementation so a fix lands in both apps at once.
 - `clean_base_url`, `same_base_url`, `models_url`, `model_allowed`.
 - `ProviderSpec`, `FallbackChain`, `dedupe_providers`, `next_matching_index` -
   ordered provider candidates, starting at the selected provider, optional
-  fallback, dedupe, skip providers that cannot take the turn.
+  fallback, dedupe, skip providers that cannot take the turn (or use the
+  capability helpers to skip a provider that lacks a required capability).
 - `fallback_reason`, `fallback_notice`, `should_try_next` - "Pollinations limit
   reached, switching to Yqcloud" style notices and the decision to move on.
 
@@ -103,9 +120,11 @@ use ai_wire::{
 ## Status
 
 - glint: adopted in `crates/glint/src/server.rs` (messages, stops, max tokens,
-  stop filter, finish reason, usage).
+  stop filter, finish reason, usage, and provider capabilities advertised on
+  `/v1/models` and `/v1/status`).
 - rusk: adopted in `src/wire.rs` and `src/engine.rs` (request and stream
-  helpers, tool-call accumulation, model list parsing, fallback helpers).
+  helpers, tool-call accumulation, model list parsing, fallback helpers, and
+  the provider capability model for chat-only provider labels and skipping).
 - Both apps pin a git `rev` of this repository.
 
 ## Test

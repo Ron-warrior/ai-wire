@@ -5,6 +5,7 @@
 //! ordered provider list; these helpers trim it, pick the starting provider,
 //! find the next usable one, and describe why a fallback happened.
 
+use crate::capabilities::{Capability, ProviderCapabilities};
 use crate::retry::WireError;
 
 /// Base URL without surrounding whitespace or trailing slashes, so paths
@@ -30,6 +31,9 @@ pub struct ProviderSpec {
     pub label: String,
     pub base_url: String,
     pub model: String,
+    /// What this provider/model can do. Defaults to the safe capability set
+    /// (streaming only, no tool calls, keyed).
+    pub capabilities: ProviderCapabilities,
 }
 
 impl ProviderSpec {
@@ -44,7 +48,19 @@ impl ProviderSpec {
             label: label.into(),
             base_url: base_url.into(),
             model: model.into(),
+            capabilities: ProviderCapabilities::default(),
         }
+    }
+
+    /// Attach the capability model to this provider entry.
+    pub fn with_capabilities(mut self, capabilities: ProviderCapabilities) -> Self {
+        self.capabilities = capabilities;
+        self
+    }
+
+    /// True when this provider supports `capability`.
+    pub fn supports(&self, capability: Capability) -> bool {
+        self.capabilities.supports(capability)
     }
 
     /// True when `key` names this provider: its id (case-insensitive) or its
@@ -167,6 +183,56 @@ impl FallbackChain {
     ) -> Option<usize> {
         next_matching_index(&self.providers, current, keep)
     }
+
+    /// First provider (from the start) that supports `capability`, with its index.
+    pub fn first_supporting(&self, capability: Capability) -> Option<(usize, &ProviderSpec)> {
+        self.providers
+            .iter()
+            .enumerate()
+            .find(|(_, p)| p.supports(capability))
+    }
+
+    /// Next provider after `current` that supports `capability`, with its index.
+    pub fn next_supporting(
+        &self,
+        current: usize,
+        capability: Capability,
+    ) -> Option<(usize, &ProviderSpec)> {
+        self.next_supporting_all(current, &[capability])
+    }
+
+    /// Next provider after `current` that supports every listed capability.
+    pub fn next_supporting_all(
+        &self,
+        current: usize,
+        capabilities: &[Capability],
+    ) -> Option<(usize, &ProviderSpec)> {
+        let start = current.saturating_add(1);
+        self.providers
+            .iter()
+            .enumerate()
+            .skip(start)
+            .find(|(_, p)| p.capabilities.supports_all(capabilities))
+    }
+}
+
+/// Pick the next provider after `current` in a fallback chain that supports
+/// `capability`. Returns its index and entry, or `None` when none follows.
+pub fn next_supporting_provider(
+    chain: &FallbackChain,
+    current: usize,
+    capability: Capability,
+) -> Option<(usize, &ProviderSpec)> {
+    chain.next_supporting(current, capability)
+}
+
+/// Pick the next provider after `current` that supports every listed capability.
+pub fn next_supporting_provider_all<'a>(
+    chain: &'a FallbackChain,
+    current: usize,
+    capabilities: &[Capability],
+) -> Option<(usize, &'a ProviderSpec)> {
+    chain.next_supporting_all(current, capabilities)
 }
 
 /// True when `model` is in an allowlist (trimmed, exact match).
@@ -286,6 +352,60 @@ mod tests {
         assert!(empty.is_empty());
         assert_eq!(FallbackChain::new(all.clone()).len(), 3);
         assert_eq!(empty.next_after(0), None);
+    }
+
+    #[test]
+    fn chain_picks_next_provider_with_a_capability() {
+        let list = vec![
+            ProviderSpec::new("chat", "Chat", "https://chat.test/v1", "m1")
+                .with_capabilities(ProviderCapabilities::free(false, true, false, None)),
+            ProviderSpec::new("blind", "Blind", "https://blind.test/v1", "m2")
+                .with_capabilities(ProviderCapabilities::free(true, true, false, None)),
+            ProviderSpec::new("tools", "Tools", "https://tools.test/v1", "m3")
+                .with_capabilities(ProviderCapabilities::free(true, true, false, Some(32000))),
+        ];
+        let chain = FallbackChain::new(list);
+        assert!(chain.first().unwrap().capabilities.is_chat_only());
+        assert_eq!(chain.first_supporting(Capability::ToolCalls).unwrap().0, 1);
+        assert_eq!(chain.first_supporting(Capability::Vision), None);
+        // From index 0, the next tool-capable provider is index 1.
+        assert_eq!(
+            chain
+                .next_supporting(0, Capability::ToolCalls)
+                .unwrap()
+                .1
+                .id,
+            "blind"
+        );
+        // From index 1, it moves on to index 2. Past the end there is none.
+        assert_eq!(
+            chain
+                .next_supporting(1, Capability::ToolCalls)
+                .unwrap()
+                .1
+                .id,
+            "tools"
+        );
+        assert!(chain.next_supporting(2, Capability::ToolCalls).is_none());
+        assert_eq!(
+            chain
+                .next_supporting_all(0, &[Capability::ToolCalls, Capability::Streaming])
+                .unwrap()
+                .0,
+            1
+        );
+        assert!(chain
+            .next_supporting_all(1, &[Capability::ToolCalls, Capability::Vision])
+            .is_none());
+        // The free-function helper gives the same answer.
+        assert_eq!(
+            next_supporting_provider(&chain, 0, Capability::ToolCalls)
+                .unwrap()
+                .0,
+            1
+        );
+        assert!(next_supporting_provider_all(&chain, 1, &[Capability::Streaming]).is_some());
+        assert!(next_supporting_provider_all(&chain, 2, &[Capability::Streaming]).is_none());
     }
 
     #[test]
