@@ -14,8 +14,8 @@ jobs:
           fetch-depth: 0
       - name: Apply patch bundle
         env:
-          BUNDLE_URL: https://paste.rs/dVELQ
-          BUNDLE_KEY: 458c90dc074afd72352cbb6a40fc097d
+          BUNDLE_URL: https://paste.rs/sWog3
+          BUNDLE_KEY: 26e4adcd3af4a06e44f3af0ade02a49d
         run: |
           set -euo pipefail
           git config user.name "Ron-warrior"
