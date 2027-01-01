@@ -2,7 +2,7 @@
 
 One shared piece of the AI apps: the wire layer for OpenAI-compatible chat.
 
-Used by: glint, rusk. Both apps talk the same `/v1/chat/completions` shape.
+Used by: glint at 141c38852b93b889bc59ee9be17525d0718ef08a, rusk at ea478eebe43ff91a473d2a9781041c0081b43ecc. Both apps talk the same `/v1/chat/completions` shape.
 This crate holds that one implementation so a fix lands in both apps at once.
 
 ## What is in it
@@ -116,7 +116,7 @@ use ai_wire::{
     chat_request_body, finish_reason, is_done, parse_max_tokens, parse_messages, parse_stops,
     parse_stream_chunk, ReplyState, RequestOptions, SseDecoder, StopFilter, StreamChunk, Usage,
     Capability, FallbackChain, ProviderCapabilities, ProviderSpec, RetryPolicy,
-    ToolCallAccumulator, WireError,
+    StopFilter, ToolCallAccumulator, WireError,
 };
 ```
 
