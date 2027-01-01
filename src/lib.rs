@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 pub mod capabilities;
 pub mod fallback;
 pub mod models;
+pub mod request;
 pub mod retry;
 pub mod stream;
 pub mod tools;
@@ -25,6 +26,7 @@ pub use models::{
     model_listed, normalize_model_id, parse_model_ids, parse_models, pick_available_model,
     ModelInfo,
 };
+pub use request::{chat_request_body, ReplyState, RequestOptions};
 pub use retry::{
     error_code, error_message, is_retryable_status, parse_retry_after, retry_after_from_body,
     RetryPolicy, WireError,

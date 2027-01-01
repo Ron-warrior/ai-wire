@@ -18,8 +18,17 @@ This crate holds that one implementation so a fix lands in both apps at once.
 - `text_of` - plain text from a content or reasoning value (string, parts,
   object).
 
-### Streamed replies
+### Request options, reply state and streamed replies
 
+- `RequestOptions` - request stop sequences and token limits (`from_json`,
+  `from_config`, `is_empty`, `limit`, `max_new`, `with_overrides`), using
+  `parse_stops` and `parse_max_tokens`.
+- `chat_request_body` - builds the OpenAI `/chat/completions` JSON body
+  (`model`, `stream`, `messages`, optional `tools`, `tool_choice: "auto"`,
+  `max_tokens`, `stop`).
+- `ReplyState` - per-reply stop filter, usage and finish-reason state built on
+  `StopFilter`, `Usage` and `finish_reason` (`new`, `push_text`, `finish_text`,
+  `hit_stop`, `note_finish_reason`, `note_usage`, `usage`, `finish_reason`).
 - `StopFilter`, `earliest_stop` - cuts streamed answer text at the first stop
   sequence, holding back a possible stop prefix across chunks.
 - `finish_reason` - `stop` or `length`.
@@ -94,6 +103,30 @@ This crate holds that one implementation so a fix lands in both apps at once.
 
 Keep it small. A change here must run the tests of both apps.
 
+## Use this in 3 steps
+
+```sh
+# 1. Pin ai-wire in your Cargo.toml (updates Cargo.lock too)
+cargo add ai-wire --git https://github.com/Ron-warrior/ai-wire --rev 141c38852b93b889bc59ee9be17525d0718ef08a
+```
+
+```rust
+// 2. Import the shared helpers in your app
+use ai_wire::{
+    chat_request_body, finish_reason, is_done, parse_max_tokens, parse_messages, parse_stops,
+    parse_stream_chunk, ReplyState, RequestOptions, SseDecoder, StopFilter, StreamChunk, Usage,
+    Capability, FallbackChain, ProviderCapabilities, ProviderSpec, RetryPolicy,
+    ToolCallAccumulator, WireError,
+};
+```
+
+```sh
+# 3. Run the checks on the app that uses ai-wire
+cargo test --locked
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
 ## Use it
 
 In a `Cargo.toml`:
@@ -111,9 +144,9 @@ ai-wire = { path = "../ai-wire" }
 
 ```rust
 use ai_wire::{
-    finish_reason, parse_max_tokens, parse_messages, parse_stops, parse_stream_chunk,
-    FallbackChain, RetryPolicy, StopFilter, StreamChunk, ToolCallAccumulator, Usage,
-    WireError,
+    chat_request_body, finish_reason, parse_max_tokens, parse_messages, parse_stops,
+    parse_stream_chunk, FallbackChain, ReplyState, RequestOptions, RetryPolicy, StopFilter,
+    StreamChunk, ToolCallAccumulator, Usage, WireError,
 };
 ```
 
@@ -122,9 +155,11 @@ use ai_wire::{
 - glint: adopted in `crates/glint/src/server.rs` (messages, stops, max tokens,
   stop filter, finish reason, usage, and provider capabilities advertised on
   `/v1/models` and `/v1/status`).
-- rusk: adopted in `src/wire.rs` and `src/engine.rs` (request and stream
-  helpers, tool-call accumulation, model list parsing, fallback helpers, and
-  the provider capability model for chat-only provider labels and skipping).
+- rusk: adopted across the app's request, stream, fallback and engine code
+  (request options and request bodies, reply state with stop filtering, usage
+  and finish reason, SSE decoding, tool-call accumulation, model list parsing,
+  fallback helpers, and the provider capability model for chat-only provider
+  labels and skipping). Rusk keeps its provider, network and UI code.
 - Both apps pin a git `rev` of this repository.
 
 ## Test
