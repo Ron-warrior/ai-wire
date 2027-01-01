@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Date: 2027-01-01 (round 4)
+Updated: 2027-01-01 (round 5)
 
 ## What it does
 
@@ -120,3 +120,18 @@ Both adopters now pin ai-wire at rev
   `Cargo.lock`, and in `README.md`.
 - Glint remains an adopter on the shared wire layer; no glint code change was
   needed for Round 4.
+
+## Round 5 (2027-01-01)
+
+- `README.md` Used by line (real repositories):
+  ``Used by: glint, rusk. Both apps talk the same `/v1/chat/completions` shape.``
+- No ai-wire runtime, API or pin change in Round 5. Glint remains on ai-wire
+  and its ai-wire integration was not reworked; rusk remains an ai-wire
+  adopter. Round 4 history above is kept intact.
+- Round 5 actions and evidence:
+  - README `Used by` update landed at commit: `4cb8db9c32a543f2d9ebf041442b1b60888d8ddc`.
+  - Kit revision before this STATE commit: `4cb8db9c32a543f2d9ebf041442b1b60888d8ddc`.
+  - Final kit revision recorded here (head before this STATE commit): `4cb8db9c32a543f2d9ebf041442b1b60888d8ddc`.
+  - Real CI run ID observed on the final head: `53188898856`
+    (conclusion: `completed/success`).
+  - Local checks observed: `cargo test --locked` 55 passed, 0 failed; `cargo clippy --all-targets -- -D warnings` clean; `cargo fmt --check` clean; all exit 0.
