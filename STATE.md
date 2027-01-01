@@ -17,22 +17,25 @@ crate (`serde_json` only, no network or app code):
 
 ## Tests and CI
 
-- `cargo test --locked`: 46 passed, 0 failed.
-- `cargo clippy --all-targets -- -D warnings`: clean.
-- `cargo fmt --check`: clean.
+- `cargo test --locked`: 46 passed, 0 failed (re-run locally on 2027-01-01).
+- `cargo clippy --all-targets -- -D warnings`: clean (CI gate).
+- `cargo fmt --check`: clean (CI gate).
 - CI (`.github/workflows/ci.yml`) runs all three on push and pull request.
-- Local test run on 2027-01-01: exit 0, 46 passed, 0 failed (local HEAD
-  `0176e55`; remote main head `edb6a10`). Latest checked main CI on `edb6a10`
-  is green; this `STATE.md` update is a follow-up commit on remote main and
-  triggers a fresh CI run.
+- Round 2 (2027-01-01): no ai-wire source change. Current remote main head is
+  `5a498272f00f2cd74779d9669b0dc47ebde34057` (STATE update commit); local clone
+  HEAD is `580fa61`. Both carry the same crate code as the adopters' pinned rev
+  `2960791b7f8da130da799635759b468865945fee`. This STATE refresh is pushed
+  through the GitHub integration and triggers a fresh CI run on the final head;
+  its run ID and conclusion are recorded in the final report.
 
 ## Commits on main
 
-- `2960791` ci: check formatting and clippy with tests
 - `65c6939` Expand shared wire layer: tools, streams, retry, fallback and model lists
-- Main head at proof time: `edb6a10` (local clone HEAD `0176e55`; `STATE.md`
-  was untracked in the local clone and is updated on remote main by this
-  follow-up commit).
+- `2960791` ci: check formatting and clippy with tests
+- `edb6a10` docs: add STATE with tests and adopters
+- `5a49827` Update STATE.md with glint, rusk and CI evidence
+- Additional applied patch commits (`1c359b2`, `2ebe6f6`, `6053dd1`) landed the
+  same expanded crate before the cleaned history; adopters pin `2960791`.
 
 ## Adopted by
 
@@ -40,14 +43,18 @@ crate (`serde_json` only, no network or app code):
   `2960791b7f8da130da799635759b468865945fee`. `crates/glint/src/server.rs` uses
   `parse_messages`, `parse_stops`, `parse_max_tokens`, `StopFilter`,
   `finish_reason` and `Usage`. Full glint tests pass on 2027-01-01: 22
-  glint-core + 18 glint tests (local commit `6a25b61`, pushed as `f9d30e1`),
-  including the fixed `diag::tests::tune_roundtrip_keeps_npu_share`.
+  glint-core + 18 glint tests (local HEAD `115121e`, remote `56fc0d4`),
+  including the fixed `diag::tests::tune_roundtrip_keeps_npu_share`. Round 2
+  glint `build.yml` CI run `53123053828` completed `success`.
 - **rusk** (GPL-3.0-only): `Cargo.toml` pins ai-wire at rev
   `2960791b7f8da130da799635759b468865945fee`. The vendored `crates/ai-wire`
   copy and workspace member are deleted; `src/engine.rs`, `src/wire.rs` and
   `src/cloud.rs` use the shared tool-call accumulator, stream chunks, model
-  list, retry and fallback helpers. `cargo test --lib`: 144 passed, 0 failed,
-  2 ignored (re-run on 2027-01-01, local head `04fd707`; remote head `ff3852f`).
+  list, retry and fallback helpers. In round 2 `src/cloud.rs` also uses
+  `ai_wire::is_retryable_status`. `cargo test --lib`: 144 passed, 0 failed,
+  2 ignored (re-run on 2027-01-01, local HEAD `3a37f48`; remote `e59a666`).
+  Round 2 rusk `Android APK` CI run `53123053894` and `Check` run
+  `53123053806` both completed `success`.
 
 ## Notes
 
@@ -58,3 +65,8 @@ crate (`serde_json` only, no network or app code):
   Full glint test suite is green; no ai-wire changes were needed.
 - glint's Android APK CI run `53109597784` on `f9d30e1` succeeded (engine tests,
   build selftest, APK build/signing, signature check, artifact upload).
+- rusk release signing is now proven with the release keystore: run
+  `53123053894` shows V2 signer `CN=Rusk`, RSA 4096, certificate SHA-256
+  `78a2af37778ff7de5194bc419e2db52f33e217add23016829ac253d8dc728003` for
+  `dist/rusk-0.2.0.apk` (12,389,518 bytes, SHA-256
+  `5eac98479eb1ec78b8f2c510bc47ffc232d5aae03044a5f24eed11ce583ea951`).
