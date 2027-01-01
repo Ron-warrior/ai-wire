@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Date: 2027-01-01
+Date: 2027-01-01 (round 3)
 
 ## What it does
 
@@ -14,59 +14,77 @@ crate (`serde_json` only, no network or app code):
 - retry helpers (`WireError`, `RetryPolicy`, Retry-After and error body parsing)
 - provider fallback helpers (`ProviderSpec`, `FallbackChain`, dedupe, allowlist, notices)
 - model list parsing (`parse_models`, `parse_model_ids`, `model_listed`, `pick_available_model`)
+- **round 3 provider capability model** (`capabilities.rs`):
+  `ProviderCapabilities { tool_calls, streaming, vision, max_context, access }`,
+  `ProviderAccess::{Free, Keyed}` and `Capability::{ToolCalls, Streaming, Vision}`.
+  Helpers: `new`, `free`, `keyed`, `supports`, `supports_all`, `supports_tools`,
+  `is_chat_only`, `is_free`, `requires_key`, `fits_context`, `label` (appends
+  `(chat only)` when tools are absent) and `to_json` (tool_calls, streaming,
+  vision, max_context, access, free, keyed).
+- **round 3 capability routing**: `ProviderSpec` carries a capability set via
+  `with_capabilities`; `FallbackChain::first_supporting`, `next_supporting`,
+  `next_supporting_all` and the free functions `next_supporting_provider` /
+  `next_supporting_provider_all` pick the next provider in the fallback chain
+  that supports a required capability or every listed capability.
 
 ## Tests and CI
 
-- `cargo test --locked`: 46 passed, 0 failed (re-run locally on 2027-01-01).
-- `cargo clippy --all-targets -- -D warnings`: clean (CI gate).
-- `cargo fmt --check`: clean (CI gate).
+- `cargo test --locked`: **50 passed, 0 failed** (re-run locally on 2027-01-01,
+  final round-3 QA run).
+- `cargo clippy --all-targets -- -D warnings`: clean.
+- `cargo fmt --check`: clean.
 - CI (`.github/workflows/ci.yml`) runs all three on push and pull request.
-- Round 2 (2027-01-01): no ai-wire source change. Current remote main head is
-  `5a498272f00f2cd74779d9669b0dc47ebde34057` (STATE update commit); local clone
-  HEAD is `580fa61`. Both carry the same crate code as the adopters' pinned rev
-  `2960791b7f8da130da799635759b468865945fee`. This STATE refresh is pushed
-  through the GitHub integration and triggers a fresh CI run on the final head;
-  its run ID and conclusion are recorded in the final report.
+- Round 3 code commit: `141c38852b93b889bc59ee9be17525d0718ef08a`
+  (local equivalent `d17001a`). The patch-workflow push did not trigger push
+  CI, so this STATE update is pushed through the GitHub integration and starts
+  a fresh CI run on the final head; its run ID and conclusion are recorded in
+  the final report.
 
 ## Commits on main
 
+- `141c388` Add provider capability model and capability-aware fallback helpers
+  (round 3; local `d17001a`)
 - `65c6939` Expand shared wire layer: tools, streams, retry, fallback and model lists
 - `2960791` ci: check formatting and clippy with tests
 - `edb6a10` docs: add STATE with tests and adopters
 - `5a49827` Update STATE.md with glint, rusk and CI evidence
 - Additional applied patch commits (`1c359b2`, `2ebe6f6`, `6053dd1`) landed the
-  same expanded crate before the cleaned history; adopters pin `2960791`.
+  same expanded crate before the cleaned history.
 
 ## Adopted by
 
-- **glint** (Apache-2.0): `crates/glint/Cargo.toml` pins ai-wire at rev
-  `2960791b7f8da130da799635759b468865945fee`. `crates/glint/src/server.rs` uses
-  `parse_messages`, `parse_stops`, `parse_max_tokens`, `StopFilter`,
-  `finish_reason` and `Usage`. Full glint tests pass on 2027-01-01: 22
-  glint-core + 18 glint tests (local HEAD `115121e`, remote `56fc0d4`),
-  including the fixed `diag::tests::tune_roundtrip_keeps_npu_share`. Round 2
-  glint `build.yml` CI run `53123053828` completed `success`.
-- **rusk** (GPL-3.0-only): `Cargo.toml` pins ai-wire at rev
-  `2960791b7f8da130da799635759b468865945fee`. The vendored `crates/ai-wire`
-  copy and workspace member are deleted; `src/engine.rs`, `src/wire.rs` and
-  `src/cloud.rs` use the shared tool-call accumulator, stream chunks, model
-  list, retry and fallback helpers. In round 2 `src/cloud.rs` also uses
-  `ai_wire::is_retryable_status`. `cargo test --lib`: 144 passed, 0 failed,
-  2 ignored (re-run on 2027-01-01, local HEAD `3a37f48`; remote `e59a666`).
-  Round 2 rusk `Android APK` CI run `53123053894` and `Check` run
-  `53123053806` both completed `success`.
+Both adopters now pin ai-wire at rev
+`141c38852b93b889bc59ee9be17525d0718ef08a`.
+
+- **glint** (Apache-2.0): local `e35d093039b75b02560066150348f1f208e4e25d`;
+  remote applied patch commit
+  `d6672e90b70fb34ccf484665d741967eb1a2503d` (workflow commit `f3a3dce`).
+  `crates/glint/Cargo.toml` and `Cargo.lock` pin `141c388...`.
+  `crates/glint/src/server.rs` imports `ProviderAccess` and
+  `ProviderCapabilities`, builds `provider_capabilities(st)` and advertises
+  `capabilities` on `/status` and `/models`; tests assert `tool_calls: false`,
+  `max_context`, `access: keyed` and `free: false`. Local
+  `cargo test --locked --workspace` and `scripts/selftest.sh` pass. Fresh
+  `build.yml` CI was dispatched on the final `main`; result in final report.
+- **rusk** (GPL-3.0-only): local
+  `19e4e86c3a511717b3379764b5348ed6859c3e21`; remote applied patch commit
+  `301a06aa26b88178c1ba7664530b7071572298ba` (workflow commit `d755dff`).
+  `Cargo.toml` and `Cargo.lock` pin `141c388...`.
+  `src/engine.rs` exposes `ProviderKind::capabilities(model)` and
+  `EngineConfig::capabilities()`; provider picker names mark non-tool providers
+  `(chat only)`, the agent loop skips chat-only providers when a tool-capable
+  candidate exists and falls back through the chain with the shared model.
+  When every candidate is chat-only it returns a plain reply and a notice
+  saying the provider is chat only and cannot run tools. Local
+  `cargo test --release --locked --workspace` passes (145 passed, 2 ignored)
+  and `scripts/selftest.sh` passes. Fresh `Android APK` CI was dispatched on
+  the final `main`; result in final report.
 
 ## Notes
 
-- glint-core `diag::tests::tune_roundtrip_keeps_npu_share` was a test bug:
-  `Tune::load` intentionally clamps threads to the host's usable cores; the
-  test hard-coded 3 threads on a 2-core host. The test now picks threads within
-  usable cores and `tune_load_clamps_threads_to_usable_cores` covers clamping.
-  Full glint test suite is green; no ai-wire changes were needed.
-- glint's Android APK CI run `53109597784` on `f9d30e1` succeeded (engine tests,
-  build selftest, APK build/signing, signature check, artifact upload).
-- rusk release signing is now proven with the release keystore: run
-  `53123053894` shows V2 signer `CN=Rusk`, RSA 4096, certificate SHA-256
-  `78a2af37778ff7de5194bc419e2db52f33e217add23016829ac253d8dc728003` for
-  `dist/rusk-0.2.0.apk` (12,389,518 bytes, SHA-256
-  `5eac98479eb1ec78b8f2c510bc47ffc232d5aae03044a5f24eed11ce583ea951`).
+- Safe default capability for a plain OpenAI-compatible endpoint: streaming on,
+  tool calls and vision off, no context limit, keyed access. Unknown
+  `max_context` (`None`) never rejects a `fits_context` check.
+- Round 2 history: glint-core `diag::tests::tune_roundtrip_keeps_npu_share` was
+  fixed to clamp to usable cores; rusk release signing was proven with
+  certificate SHA-256 `78a2af37778ff7de5194bc419e2db52f33e217add23016829ac253d8dc728003`.
