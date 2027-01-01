@@ -116,7 +116,7 @@ use ai_wire::{
     chat_request_body, finish_reason, is_done, parse_max_tokens, parse_messages, parse_stops,
     parse_stream_chunk, ReplyState, RequestOptions, SseDecoder, StopFilter, StreamChunk, Usage,
     Capability, FallbackChain, ProviderCapabilities, ProviderSpec, RetryPolicy,
-    StopFilter, ToolCallAccumulator, WireError,
+    ToolCallAccumulator, WireError,
 };
 ```
 
