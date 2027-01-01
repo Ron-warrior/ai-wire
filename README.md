@@ -107,7 +107,7 @@ Keep it small. A change here must run the tests of both apps.
 
 ```sh
 # 1. Pin ai-wire in your Cargo.toml (updates Cargo.lock too)
-cargo add ai-wire --git https://github.com/Ron-warrior/ai-wire --rev 141c38852b93b889bc59ee9be17525d0718ef08a
+cargo add ai-wire --git https://github.com/Ron-warrior/ai-wire --rev ea478eebe43ff91a473d2a9781041c0081b43ecc
 ```
 
 ```rust
