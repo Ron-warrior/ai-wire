@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Updated: 2027-01-01 (round 5)
+Updated: 2027-01-01 (round 6)
 
 ## What it does
 
@@ -36,9 +36,8 @@ crate (`serde_json` only, no network or app code):
 - CI (`.github/workflows/ci.yml`) runs all three on push and pull request.
 - Round 3 code commit: `141c38852b93b889bc59ee9be17525d0718ef08a`
   (local equivalent `d17001a`). The patch-workflow push did not trigger push
-  CI, so this STATE update is pushed through the GitHub integration and starts
-  a fresh CI run on the final head; its run ID and conclusion are recorded in
-  the final report.
+  CI. No run ID for that historical Round 3 head is recorded in this file;
+  later heads and their observed runs are recorded below.
 
 ## Commits on main
 
@@ -53,8 +52,9 @@ crate (`serde_json` only, no network or app code):
 
 ## Adopted by
 
-Both adopters now pin ai-wire at rev
-`141c38852b93b889bc59ee9be17525d0718ef08a`.
+Glint pins ai-wire at rev `141c38852b93b889bc59ee9be17525d0718ef08a`.
+Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
+(see below).
 
 - **glint** (Apache-2.0): local `e35d093039b75b02560066150348f1f208e4e25d`;
   remote applied patch commit
@@ -65,11 +65,13 @@ Both adopters now pin ai-wire at rev
   `capabilities` on `/status` and `/models`; tests assert `tool_calls: false`,
   `max_context`, `access: keyed` and `free: false`. Local
   `cargo test --locked --workspace` and `scripts/selftest.sh` pass. Fresh
-  `build.yml` CI was dispatched on the final `main`; result in final report.
+  `build.yml` CI was dispatched on the final `main`; its historical run ID
+  was not recorded in this file.
 - **rusk** (GPL-3.0-only): local
   `19e4e86c3a511717b3379764b5348ed6859c3e21`; remote applied patch commit
   `301a06aa26b88178c1ba7664530b7071572298ba` (workflow commit `d755dff`).
-  `Cargo.toml` and `Cargo.lock` pin `141c388...`.
+  `Cargo.toml` and `Cargo.lock` moved to `ea478eebe43ff91a473d2a9781041c0081b43ecc`
+  in Round 4 (originally `141c388...` in Round 3).
   `src/engine.rs` exposes `ProviderKind::capabilities(model)` and
   `EngineConfig::capabilities()`; provider picker names mark non-tool providers
   `(chat only)`, the agent loop skips chat-only providers when a tool-capable
@@ -78,7 +80,7 @@ Both adopters now pin ai-wire at rev
   saying the provider is chat only and cannot run tools. Local
   `cargo test --release --locked --workspace` passes (145 passed, 2 ignored)
   and `scripts/selftest.sh` passes. Fresh `Android APK` CI was dispatched on
-  the final `main`; result in final report.
+  the final `main`; its historical run ID was not recorded in this file.
 
 ## Notes
 
@@ -108,10 +110,9 @@ Both adopters now pin ai-wire at rev
 - Final Round 4 kit revision before this STATE commit:
   `a0b02fc5ea11d62a072bf8fca213b4eecf0a996c` (includes code commit
   `ea478eebe43ff91a473d2a9781041c0081b43ecc` and the README pin update).
-  This STATE update is pushed through the GitHub integration on top of that
-  revision. Because the STATE commit changes the head and the CI run cannot
-  name its own commit, the final STATE head SHA and the CI run ID/conclusion
-  on that head are recorded in the Round 4 report rather than in this file.
+  This STATE update was pushed through the GitHub integration on top of that
+  revision. The STATE commit changes the head and CI runs on that pushed head;
+  no separate run ID for that historical Round 4 STATE head is recorded here.
 
 ## Adoption (Round 4)
 
@@ -134,4 +135,20 @@ Both adopters now pin ai-wire at rev
   - Final kit revision recorded here (head before this STATE commit): `4cb8db9c32a543f2d9ebf041442b1b60888d8ddc`.
   - Real CI run ID observed on the final head: `53188898856`
     (conclusion: `completed/success`).
+  - Round 5 STATE commit: `1980e01d28255feeba3762c11fd4131c92f737df`; push CI
+    run `53195670288` (conclusion: `completed/success`).
   - Local checks observed: `cargo test --locked` 55 passed, 0 failed; `cargo clippy --all-targets -- -D warnings` clean; `cargo fmt --check` clean; all exit 0.
+
+## Round 6 (2027-01-01)
+
+- `README.md` Used by line now names the pinned adopter commits:
+  ``Used by: glint at 141c38852b93b889bc59ee9be17525d0718ef08a, rusk at ea478eebe43ff91a473d2a9781041c0081b43ecc. Both apps talk the same `/v1/chat/completions` shape.``
+- README `Used by` update commit: `5aa8031954851129c052abfb8f59ca5365358433`;
+  CI run `53207155320` (`completed/success`).
+- README import-example restoration commit:
+  `84a481aa27dd31409e3f5ef21f27b04ef6ef3a74`; CI run `53207323112`
+  (`completed/success`).
+- Final head `9053846965e9daabf057ee5ec3234b2530377701` adds the CI `head`
+  job in `.github/workflows/ci.yml` reporting
+  `kit head commit: $(git rev-parse HEAD)`. CI run `53207738581`
+  (`completed/success`); jobs `test` and `head` both success.
