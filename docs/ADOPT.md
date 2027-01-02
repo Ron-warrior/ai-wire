@@ -64,3 +64,16 @@ The reusable workflow:
 | --- | --- |
 | glint | `190eea5e7a5cc98ebd738ec4fe0a20cdc46a9e28` |
 | rusk | `ea478eebe43ff91a473d2a9781041c0081b43ecc` |
+
+## Release sync guard
+
+`.github/workflows/release-sync.yml` runs every six hours and on manual
+`workflow_dispatch`. It calls the shared android-kit release guard in kit mode.
+It fails when release tag `v0.1.0` no longer targets the kit-check pin
+`190eea5e7a5cc98ebd738ec4fe0a20cdc46a9e28`, when the pin is not in `main`
+history, or when `main` CI has a red check.
+
+Read the failure from the `::error::release-sync:` lines in the job log or the
+job summary. To fix a moved tag, restore `v0.1.0` to the pinned commit. To move
+the pin, update the pin commit and the tag together, then update the adopter
+`kit_commit` values and docs.
