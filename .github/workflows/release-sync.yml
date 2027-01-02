@@ -16,6 +16,6 @@ jobs:
     with:
       mode: kit
       repo: Ron-warrior/ai-wire
-      release_tag: v0.1.0
-      expected_commit: 190eea5e7a5cc98ebd738ec4fe0a20cdc46a9e28
+      release_tag: v0.2.0
+      expected_commit: 461c00f513acc47f642ab21b2681f583f70a51c5
       kit_ref: main
