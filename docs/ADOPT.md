@@ -56,7 +56,11 @@ The reusable workflow:
 
 ## Upgrade the pin
 
-1. Choose the new ai-wire commit.
-2. Change `rev` in `Cargo.toml` and update `Cargo.lock`.
-3. Change `kit_commit` in `.github/workflows/kit-check.yml` to the same commit.
-4. Push and confirm the `Kit check` workflow is green.
+1. Choose the new ai-wire commit and set `rev` in `Cargo.toml` to it; update `Cargo.lock` to the same commit.
+2. Set `kit_commit` in `.github/workflows/kit-check.yml` to the same commit.
+3. Push and confirm the `Kit check` workflow is green.
+
+| Adopter | Current pin |
+| --- | --- |
+| glint | `190eea5e7a5cc98ebd738ec4fe0a20cdc46a9e28` |
+| rusk | `ea478eebe43ff91a473d2a9781041c0081b43ecc` |
