@@ -10,9 +10,25 @@ This crate holds that one implementation so a fix lands in both apps at once.
 This is the ai-wire kit. The other kits in the set are
 [os-kit](https://github.com/Ron-warrior/os-kit),
 [web-kit](https://github.com/Ron-warrior/web-kit) and
-[android-kit](https://github.com/Ron-warrior/android-kit). See [kits.md](kits.md)
-for the full index, and [docs/ADOPT.md](docs/ADOPT.md) for adoption and the CI
-check.
+[android-kit](https://github.com/Ron-warrior/android-kit). See
+[docs/KITS-INDEX.md](docs/KITS-INDEX.md) for the full index, and
+[docs/ADOPT.md](docs/ADOPT.md) for adoption and the CI check.
+
+## One-command upgrade
+
+From a checkout of this kit, upgrade an app to the newest tag in one command:
+
+```sh
+tools/kit-upgrade.sh /path/to/app            # newest tag
+tools/kit-upgrade.sh --check /path/to/app    # reports behind, changes nothing
+tools/kit-upgrade.sh /path/to/app v0.3.0     # named existing tag
+```
+
+It updates the ai-wire dependency tag in `Cargo.toml` (root or
+`crates/*/Cargo.toml`), the matching tag and commit in `Cargo.lock`, any pin
+default in `scripts/kit-pin.sh`, ai-wire workflow caller refs when present, and
+the README Kits line. It prints a unified diff and does not commit or push. An
+unknown target tag fails and lists the tags that exist.
 
 ## What is in it
 

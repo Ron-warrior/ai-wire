@@ -12,6 +12,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - run: bash tests/selftest.sh
       - run: cargo test --locked
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo fmt --check

@@ -3,6 +3,20 @@
 A kit pin is one tag everywhere. `kit-check` fails when the pinned tag is
 unknown, or when it is on an older major.minor line than the newest kit tag.
 
+## One command
+
+From an ai-wire checkout, run:
+
+```sh
+tools/kit-upgrade.sh <app-repo> [target-tag]
+tools/kit-upgrade.sh --check <app-repo> [target-tag]
+```
+
+It updates the `Cargo.toml` tag, the matching `Cargo.lock` tag and commit, any
+`scripts/kit-pin.sh` default, ai-wire workflow callers when present, and the
+README Kits line, then prints a unified diff. The manual steps below remain for
+reviewing or fixing a pin by hand.
+
 ## Three steps
 
 1. Change the `ai-wire` dependency tag in `Cargo.toml` to the new tag, then run
