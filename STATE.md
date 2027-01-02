@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Updated: 2027-01-02 (round 14)
+Updated: 2027-01-02 (round 15)
 
 ## What it does
 
@@ -197,3 +197,29 @@ Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
   pinned ref v0.2.0 is far behind newest kit tag v0.3.0 (pinned line v0.2,
   newest line v0.3); upgrade with docs/UPGRADE.md`). Branch deleted.
 - Updated `docs/ADOPT.md`, `RELEASES.md` and this `STATE.md` for `v0.3.0`.
+
+## Round 15 (2027-01-02)
+
+- Added `tools/kit-upgrade.sh` (POSIX shell, no new dependencies): takes an
+  app repo folder and target kit ref (newest tag by default), finds the pin
+  in the pin file and pin script, rewrites the pin file, pin script default,
+  kit-check caller ref, release-sync caller ref and README Kits line, prints
+  a short diff, lists existing tags and refuses unknown targets, and supports
+  `--check` (changes nothing, exits non-zero when behind) and `--help`.
+  Covered in `tests/selftest.sh`.
+- Added identical `docs/KITS-INDEX.md` (blob
+  `2c064bc1f0616cdb10d166c9979c362f4ae86208`) and the README
+  "One-command upgrade" section.
+- Pass 1 commit `a8ff526e2b1f431ced5f582f86be18c77eafda1a`; CI run
+  `53263192241` green.
+- Proof on temporary branch `r15-upgrade-proof` in glint (app main
+  `5f5f141255f0cdb65a9e4e8b6940ae3b39d99e46` unchanged; rollback commit
+  `e85e56e41e73b974706796c00f47033e5b54b11d`, upgraded commit
+  `31c7d83ec23c9856da54ae556d0db0f9ac67afcb` whose tree equals app main):
+  `--check` exited 1 with `behind: .../glint pins ai-wire v0.2.0; target is
+  v0.3.0`; upgrade exited 0 and diffed `crates/glint/Cargo.toml`,
+  `Cargo.lock` and `README.md`; `scripts/kit-pin.sh` printed `ai-wire v0.3.0`
+  and `android-kit v0.3.0`. Glint's Kit check calls android-kit's reusable
+  workflow; run `53264067995` was green on the upgraded commit. Branch
+  deleted. No new tag cut; newest tag remains `v0.3.0`.
+- Updated `RELEASES.md` and this `STATE.md` for Round 15.
