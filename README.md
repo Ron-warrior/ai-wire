@@ -97,6 +97,18 @@ unknown target tag fails and lists the tags that exist.
 
 ### Retry and provider fallback
 
+For one failed request, `retry_with_backoff` runs a closure with a
+`RetryBackoff` budget: a total attempt count, exponential backoff with a delay
+cap, and equal jitter. It retries only HTTP 429 and 5xx and never retries any
+other 4xx. The caller passes the sleep and jitter closures, so apps use a real
+clock and tests use a fake clock to fix the delay sequence. When the attempts
+run out it returns the last `WireError`.
+
+- `RetryBackoff`, `retry_with_backoff` - strict retry loop with `max_attempts`,
+  `base_delay_ms`, `max_delay_ms`, `delay_ms(retry, jitter_sample)` and
+  `should_retry_status` (HTTP 429 and 5xx only). No real sleeping happens in
+  the crate; the caller supplies the sleep and jitter functions. Existing
+  `RetryPolicy` and `is_retryable_status` keep their wider 408/425 rule.
 - `WireError` - HTTP / transport / network / config failure with status, error
   code, retry-after seconds and `should_fall_back` / `retryable`.
 - `parse_retry_after`, `retry_after_from_body`, `error_message`, `error_code` -
@@ -140,8 +152,8 @@ cargo add ai-wire --git https://github.com/Ron-warrior/ai-wire --rev ea478eebe43
 use ai_wire::{
     chat_request_body, finish_reason, is_done, parse_max_tokens, parse_messages, parse_stops,
     parse_stream_chunk, ReplyState, RequestOptions, SseDecoder, StopFilter, StreamChunk, Usage,
-    Capability, FallbackChain, ProviderCapabilities, ProviderSpec, RetryPolicy,
-    ToolCallAccumulator, WireError,
+    Capability, FallbackChain, ProviderCapabilities, ProviderSpec, RetryBackoff,
+    RetryPolicy, ToolCallAccumulator, WireError, retry_with_backoff,
 };
 ```
 
@@ -170,8 +182,8 @@ ai-wire = { path = "../ai-wire" }
 ```rust
 use ai_wire::{
     chat_request_body, finish_reason, parse_max_tokens, parse_messages, parse_stops,
-    parse_stream_chunk, FallbackChain, ReplyState, RequestOptions, RetryPolicy, StopFilter,
-    StreamChunk, ToolCallAccumulator, Usage, WireError,
+    parse_stream_chunk, FallbackChain, ReplyState, RequestOptions, RetryBackoff, RetryPolicy,
+    StopFilter, StreamChunk, ToolCallAccumulator, Usage, WireError, retry_with_backoff,
 };
 ```
 
@@ -193,4 +205,5 @@ use ai_wire::{
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
+cargo run --example retry -- --help
 ```

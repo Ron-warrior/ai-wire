@@ -216,4 +216,18 @@ KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" >/dev/null ||
     fail "kit-doctor --check stayed red after reverting beta"
 
 echo "kit-doctor ok"
+
+# ---- strict retry helper (429/5xx only, backoff with jitter) --------------
+if command -v cargo >/dev/null 2>&1; then
+    cargo test --quiet retry_backoff >/dev/null || fail "retry backoff unit tests failed"
+    cargo run --quiet --example retry -- --help | grep -q '^usage:' ||
+        fail "retry example --help is missing usage"
+else
+    grep -q 'pub struct RetryBackoff' "$ROOT/src/retry.rs" || fail "RetryBackoff is missing"
+    grep -q 'pub fn retry_with_backoff' "$ROOT/src/retry.rs" || fail "retry_with_backoff is missing"
+    grep -q 'retry_with_backoff' "$ROOT/src/lib.rs" || fail "retry_with_backoff is not re-exported"
+    grep -q 'retry_backoff_gives_up_after_max_attempts' "$ROOT/src/retry.rs" ||
+        fail "retry give-up test is missing"
+fi
+echo "retry helper ok"
 echo "ai-wire selftest passed"

@@ -5,6 +5,9 @@
 //! holds that one implementation so a fix or new rule lands in both apps at once.
 //!
 //! No network code and no app code lives here. Keep it small and testable.
+//! For a failed request, [`RetryBackoff`] and [`retry_with_backoff`] retry
+//! with exponential backoff, a delay cap and equal jitter. They retry only
+//! HTTP 429 and 5xx; every other status returns at once.
 
 use serde_json::{json, Value};
 
@@ -29,7 +32,7 @@ pub use models::{
 pub use request::{chat_request_body, ReplyState, RequestOptions};
 pub use retry::{
     error_code, error_message, is_retryable_status, parse_retry_after, retry_after_from_body,
-    RetryPolicy, WireError,
+    retry_with_backoff, RetryBackoff, RetryPolicy, WireError,
 };
 pub use stream::{parse_stream_chunk, text_of, StreamChoice, StreamChunk};
 pub use tools::{

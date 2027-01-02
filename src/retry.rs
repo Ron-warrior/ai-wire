@@ -271,6 +271,98 @@ impl RetryPolicy {
     }
 }
 
+/// Retry budget for one failed request: total attempt count, exponential base
+/// delay and delay cap.
+///
+/// This is the strict retry helper used by [`retry_with_backoff`]. It retries
+/// only HTTP 429 and 5xx. Every other status, including all other 4xx answers
+/// and transport errors with status 0, is returned at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RetryBackoff {
+    /// Total tries, including the first one. Values below 1 act as 1.
+    pub max_attempts: u32,
+    /// Delay before the first retry, in milliseconds.
+    pub base_delay_ms: u64,
+    /// Hard cap for every delay, in milliseconds.
+    pub max_delay_ms: u64,
+}
+
+impl RetryBackoff {
+    /// Build a retry budget. `max_attempts` is the total try count (first try
+    /// plus every retry). `max_delay_ms` is never below `base_delay_ms`.
+    pub fn new(max_attempts: u32, base_delay_ms: u64, max_delay_ms: u64) -> Self {
+        RetryBackoff {
+            max_attempts: max_attempts.max(1),
+            base_delay_ms,
+            max_delay_ms: max_delay_ms.max(base_delay_ms),
+        }
+    }
+
+    /// True only for HTTP 429 and 5xx. No other status is retried.
+    pub fn should_retry_status(status: u16) -> bool {
+        status == 429 || (500..=599).contains(&status)
+    }
+
+    /// Delay before retry number `retry` (0 is the first retry), in ms.
+    ///
+    /// The capped exponential delay is `min(base_delay_ms * 2^retry,
+    /// max_delay_ms)`. Equal jitter then picks 50% to 100% of that delay:
+    /// `jitter_sample` is an integer in `0..=1000` (values above 1000 are
+    /// clamped), where 0 gives half and 1000 gives the full capped delay.
+    pub fn delay_ms(&self, retry: u32, jitter_sample: u16) -> u64 {
+        let factor = 1u64.checked_shl(retry.min(63)).unwrap_or(u64::MAX);
+        let capped = self
+            .base_delay_ms
+            .saturating_mul(factor)
+            .min(self.max_delay_ms);
+        let sample = u64::from(jitter_sample.min(1000));
+        ((u128::from(capped) * u128::from(500 + sample / 2)) / 1000) as u64
+    }
+}
+
+/// Run one request attempt with retry, exponential backoff and equal jitter.
+///
+/// `attempt` gets the zero-based attempt number and returns `Ok` or a
+/// [`WireError`]. Only errors with HTTP status 429 or 5xx are retried; every
+/// other status, including other 4xx errors and status 0 transport errors,
+/// returns at once. When all `max_attempts` tries fail, the last error is
+/// returned. `sleep` gets each delay in milliseconds. `jitter` gets the retry
+/// number (0 for the first retry) and returns a sample in `0..=1000`; values
+/// above 1000 are clamped.
+///
+/// The crate does no real sleeping. Pass a sleep function backed by a real
+/// clock in the app, or a fake clock in tests.
+///
+pub fn retry_with_backoff<T, F, S, J>(
+    policy: RetryBackoff,
+    mut attempt: F,
+    mut sleep: S,
+    mut jitter: J,
+) -> Result<T, WireError>
+where
+    F: FnMut(u32) -> Result<T, WireError>,
+    S: FnMut(u64),
+    J: FnMut(u32) -> u16,
+{
+    let max_attempts = policy.max_attempts.max(1);
+    let mut attempt_no = 0u32;
+    loop {
+        match attempt(attempt_no) {
+            Ok(value) => return Ok(value),
+            Err(err) => {
+                if attempt_no + 1 >= max_attempts || !RetryBackoff::should_retry_status(err.status)
+                {
+                    return Err(err);
+                }
+                let sample = jitter(attempt_no);
+                let delay = policy.delay_ms(attempt_no, sample);
+                sleep(delay);
+                attempt_no += 1;
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -398,6 +490,148 @@ mod tests {
         for s in [0, 200, 400, 401, 402, 403, 404, 409, 422, 499, 600] {
             assert!(!is_retryable_status(s), "{s}");
         }
+    }
+
+    struct FakeClock {
+        now_ms: u64,
+        sleeps: Vec<u64>,
+    }
+
+    impl FakeClock {
+        fn new() -> Self {
+            FakeClock {
+                now_ms: 0,
+                sleeps: Vec::new(),
+            }
+        }
+
+        fn sleep(&mut self, ms: u64) {
+            self.now_ms += ms;
+            self.sleeps.push(ms);
+        }
+    }
+
+    #[test]
+    fn retry_backoff_status_rule_is_only_429_and_5xx() {
+        for s in [429, 500, 502, 503, 599] {
+            assert!(RetryBackoff::should_retry_status(s), "{s}");
+        }
+        for s in [
+            0, 200, 400, 401, 402, 403, 404, 408, 409, 422, 425, 499, 600,
+        ] {
+            assert!(!RetryBackoff::should_retry_status(s), "{s}");
+        }
+    }
+
+    #[test]
+    fn retry_backoff_delay_sequence_with_jitter_and_cap() {
+        let policy = RetryBackoff::new(5, 100, 500);
+        assert_eq!(policy.delay_ms(0, 0), 50);
+        assert_eq!(policy.delay_ms(0, 1000), 100);
+        assert_eq!(policy.delay_ms(1, 500), 150);
+        assert_eq!(policy.delay_ms(2, 1000), 400);
+        assert_eq!(policy.delay_ms(3, 0), 250);
+        assert_eq!(policy.delay_ms(10, 1000), 500);
+        // Samples above 1000 clamp to full delay.
+        assert_eq!(policy.delay_ms(1, 2500), 200);
+
+        let mut clock = FakeClock::new();
+        let mut attempts = Vec::new();
+        let samples = [0u16, 500, 1000, 0];
+        let statuses = [503u16, 429, 500, 599];
+        let result = retry_with_backoff(
+            policy,
+            |attempt_no| {
+                attempts.push(attempt_no);
+                let i = attempt_no as usize;
+                if i < statuses.len() {
+                    Err(WireError::http(statuses[i], "{}", None))
+                } else {
+                    Ok("done")
+                }
+            },
+            |ms| clock.sleep(ms),
+            |retry| samples[retry as usize],
+        );
+        assert_eq!(result, Ok("done"));
+        assert_eq!(attempts, vec![0, 1, 2, 3, 4]);
+        assert_eq!(clock.sleeps, vec![50, 150, 400, 250]);
+        assert_eq!(clock.now_ms, 850);
+
+        // One try allowed: success or error, no sleep.
+        let mut clock = FakeClock::new();
+        let one = RetryBackoff::new(0, 100, 500);
+        assert_eq!(one.max_attempts, 1);
+        let result = retry_with_backoff(
+            one,
+            |_| Err::<(), _>(WireError::http(503, "down", None)),
+            |ms| clock.sleep(ms),
+            |_| 1000,
+        );
+        assert_eq!(result.unwrap_err().status, 503);
+        assert!(clock.sleeps.is_empty());
+    }
+
+    #[test]
+    fn retry_backoff_gives_up_after_max_attempts() {
+        let policy = RetryBackoff::new(3, 10, 1000);
+        let mut clock = FakeClock::new();
+        let mut attempts = Vec::new();
+        let result = retry_with_backoff(
+            policy,
+            |attempt_no| {
+                attempts.push(attempt_no);
+                Err::<(), _>(WireError::http(
+                    503,
+                    &format!("{{\"error\":{{\"message\":\"busy {attempt_no}\"}}}}"),
+                    None,
+                ))
+            },
+            |ms| clock.sleep(ms),
+            |_| 1000,
+        );
+        let err = result.unwrap_err();
+        assert_eq!(err.status, 503);
+        assert!(err.message.contains("busy 2"));
+        assert_eq!(attempts, vec![0, 1, 2]);
+        assert_eq!(clock.sleeps, vec![10, 20]);
+        assert_eq!(clock.now_ms, 30);
+    }
+
+    #[test]
+    fn retry_backoff_never_retries_other_4xx_or_network_errors() {
+        let policy = RetryBackoff::new(4, 10, 1000);
+        for status in [400u16, 401, 402, 403, 404, 408, 422, 425, 499] {
+            let mut clock = FakeClock::new();
+            let mut tries = 0u32;
+            let result = retry_with_backoff(
+                policy,
+                |_| {
+                    tries += 1;
+                    Err::<(), _>(WireError::http(status, "no fix", None))
+                },
+                |ms| clock.sleep(ms),
+                |_| 1000,
+            );
+            assert_eq!(result.unwrap_err().status, status);
+            assert_eq!(tries, 1, "status {status} was retried");
+            assert!(clock.sleeps.is_empty());
+        }
+
+        let mut clock = FakeClock::new();
+        let mut tries = 0u32;
+        let result = retry_with_backoff(
+            policy,
+            |_| {
+                tries += 1;
+                Err::<(), _>(WireError::transport("https://x.test", "timeout"))
+            },
+            |ms| clock.sleep(ms),
+            |_| 1000,
+        );
+        assert_eq!(result.unwrap_err().status, 0);
+        assert_eq!(tries, 1);
+        assert!(clock.sleeps.is_empty());
     }
 
     #[test]
