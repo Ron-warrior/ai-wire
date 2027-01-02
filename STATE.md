@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Updated: 2027-01-01 (round 6)
+Updated: 2027-01-02 (round 13)
 
 ## What it does
 
@@ -152,3 +152,21 @@ Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
   job in `.github/workflows/ci.yml` reporting
   `kit head commit: $(git rev-parse HEAD)`. CI run `53207738581`
   (`completed/success`); jobs `test` and `head` both success.
+
+## Round 13 (2027-01-02)
+
+- `.github/workflows/kit-check.yml` now resolves the caller pin and the newest
+  kit tag (`sort -V`), fails on an unknown pinned tag, and fails when the
+  pinned ref's major.minor line differs from the newest kit tag line; the
+  error names the pinned ref and the newest kit tag, with no silent pass.
+- `docs/UPGRADE.md` added with the exact three upgrade steps and the build
+  check command for adopters.
+- Round 13 code commit: `e2b74220ea12e1304a93c1364a71d17fbfa728f8`.
+- Green runs on that commit: CI `53249679086` success; `kit-check.yml` on
+  `main` `53249819092` success.
+- Failure proof runs on deleted test branch `test/kit-version-guard` at that
+  commit: old pin `v0.1.0` run `53249834847` failure; unknown pin `v9.9.9` run
+  `53249834629` failure.
+- Adopters still call `kit-check.yml@v0.2.0`; the version guard is on `main`
+  after `v0.2.0`, so it applies to callers pinning a newer tag or `main` (or
+  once a new kit tag is cut). The `v0.2.0` tag is unchanged.
