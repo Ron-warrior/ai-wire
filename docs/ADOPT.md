@@ -21,6 +21,11 @@ workflow below.
 Pin files: `Cargo.toml` and `Cargo.lock` (plus `.github/workflows/kit-check.yml`).
 Pin script: `scripts/kit-pin.sh`.
 
+## New app template
+
+Copy the four files from [TEMPLATE.md](TEMPLATE.md) and replace the named
+placeholders.
+
 ## Add the one-line check
 
 Call the reusable workflow at `v0.2.0` with a tag pin:
@@ -88,11 +93,10 @@ The reusable workflow:
 
 | Adopter | Current pin | Kind |
 | --- | --- | --- |
-| glint | `190eea5e7a5cc98ebd738ec4fe0a20cdc46a9e28` | commit |
-| rusk | `ea478eebe43ff91a473d2a9781041c0081b43ecc` | commit |
+| glint | `v0.2.0` | tag |
+| rusk | `v0.2.0` | tag |
 
-Both adopters keep their current commit pins; either can switch to the tag pin
-with `kit_ref: v0.2.0` when ready.
+Both adopters pin ai-wire at `v0.2.0` in `Cargo.toml` and `Cargo.lock`.
 
 ## Release sync guard
 
