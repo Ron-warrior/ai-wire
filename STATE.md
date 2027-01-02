@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Updated: 2027-01-02 (round 15)
+Updated: 2027-01-02 (round 16)
 
 ## What it does
 
@@ -26,6 +26,21 @@ crate (`serde_json` only, no network or app code):
   `next_supporting_all` and the free functions `next_supporting_provider` /
   `next_supporting_provider_all` pick the next provider in the fallback chain
   that supports a required capability or every listed capability.
+- `tools/kit-upgrade.sh`: one-command pin upgrade for an app repo; rewrites
+  `Cargo.toml`, `Cargo.lock`, callers and README, prints a diff, lists tags,
+  refuses unknown targets, and supports `--check` and `--help`.
+- `tools/kit-doctor.sh`: scans a folder of app checkouts and prints a table of
+  app, pinned version, newest version, behind or current, and pin/caller
+  agreement; `--check` exits non-zero when any app is behind or out of sync.
+
+## Current release
+
+Release: `v0.4.0`, annotated tag object
+`30aac389521f5fa38228b1ad3788757d073d08b9` on tag target/head commit
+`1c5e1bb42a2d91a4b35ca72d3393dc404443d175`; tag-head CI run `53264884197`
+green; GitHub release id `507349280`.
+Adopters: glint and rusk pin `v0.4.0` (`docs/ADOPT.md`). `RELEASES.md` lists
+the version history.
 
 ## Tests and CI
 
@@ -52,7 +67,8 @@ crate (`serde_json` only, no network or app code):
 
 ## Adopted by
 
-Glint pins ai-wire at rev `141c38852b93b889bc59ee9be17525d0718ef08a`.
+Current pins (Round 16): glint and rusk pin ai-wire at tag `v0.4.0`; see
+`docs/ADOPT.md` and Round 16 below. Earlier history: Glint pinned ai-wire at rev `141c38852b93b889bc59ee9be17525d0718ef08a`.
 Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
 (see below).
 
@@ -223,3 +239,43 @@ Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
   workflow; run `53264067995` was green on the upgraded commit. Branch
   deleted. No new tag cut; newest tag remains `v0.3.0`.
 - Updated `RELEASES.md` and this `STATE.md` for Round 15.
+
+## Round 16 (2027-01-02)
+
+- Cut annotated tag `v0.4.0` (tag object
+  `30aac389521f5fa38228b1ad3788757d073d08b9`) on commit
+  `1c5e1bb42a2d91a4b35ca72d3393dc404443d175`, which holds
+  `tools/kit-upgrade.sh`, identical `docs/KITS-INDEX.md`, the README
+  "One-command upgrade" section, `docs/UPGRADE.md` and the kit-check version
+  guard. GitHub release `v0.4.0` (id `507349280`) has no assets. Tag-head CI
+  run `53264884197` green. Release notes list what changed since `v0.3.0`, the
+  three-line caller snippet, the tag head, the green CI run and the upgrade
+  command.
+- Added `tools/kit-doctor.sh`: scans a folder of app checkouts, lists apps
+  that depend on ai-wire (`Cargo.toml`, `crates/*/Cargo.toml` or `Cargo.lock`
+  source), and prints APP/PINNED/NEWEST/STATUS/AGREE; checks that
+  `Cargo.toml`, `Cargo.lock` and callers agree. `--check` exits non-zero when
+  any app is behind or pin sources disagree. Covered in `tests/selftest.sh`
+  (`kit-doctor ok`; local selftest passes).
+- Both adopters moved to `v0.4.0` using the kit tool itself
+  (`tools/kit-upgrade.sh` from the v0.4.0 checkout, logs in
+  `work/r16/logs/`; no tool bug found):
+  - glint `46820e1d19e0212fabc61fc989245b4f4a40d2cd`: tool diffed
+    `crates/glint/Cargo.toml` and `Cargo.lock`; Kit check `53267020240`
+    green; build `53267020296` green; release-sync guard `53267901784` green.
+  - rusk `d09b9a798b796b9f418bfe5c3c46fc659978be0c`: tool diffed
+    `Cargo.toml` and `Cargo.lock`; Kit check `53267020000` green; Android APK
+    build/publish `53267020051` green; release-sync guard `53267901946`
+    green.
+  - Kit-check logs show `Uses:
+    Ron-warrior/android-kit/.github/workflows/kit-check.yml@refs/tags/v0.4.0
+    (e64d44446037e4dfa4e4d2254b1ea7e73a0d18af)`, `pinned android-kit tag:
+    v0.4.0`, and `checked out commit:
+    c3a6c9bc2ed94d29e99ae6a99fa5017e255fd589`.
+- Doctor proof on real multi-app copies (`work/r16/doctor-proof/apps`): table
+  showed glint and rusk `v0.4.0 v0.4.0 current yes`, exit 0, `--check` exit 0.
+  Rolled glint back to `v0.3.0` with the tool; table showed `glint v0.3.0
+  v0.4.0 behind yes` and `rusk v0.4.0 v0.4.0 current yes`, `--check` exit 1.
+  Reverted glint to `v0.4.0`; both current, `--check` exit 0.
+- Updated `docs/ADOPT.md`, `RELEASES.md`, `docs/KITS-INDEX.md` and this
+  `STATE.md` for `v0.4.0`.

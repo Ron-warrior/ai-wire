@@ -13,6 +13,11 @@ tool="$ROOT/tools/kit-upgrade.sh"
 sh -n "$tool" || fail "tools/kit-upgrade.sh is not valid POSIX shell"
 sh "$tool" --help | grep -q -- '--check' || fail "--help does not mention --check"
 
+doctor="$ROOT/tools/kit-doctor.sh"
+[ -x "$doctor" ] || fail "tools/kit-doctor.sh is not executable"
+sh -n "$doctor" || fail "tools/kit-doctor.sh is not valid POSIX shell"
+sh "$doctor" --help | grep -q -- '--check' || fail "kit-doctor --help does not mention --check"
+
 # A local bare remote with two annotated tags: no network is used.
 seed="$tmp/seed"
 remote="$tmp/remote.git"
@@ -155,4 +160,60 @@ KIT_UPGRADE_REMOTE="$remote" sh "$tool" "$app2" v0.2.0 > "$tmp/explicit.out"
 grep -q 'tag = "v0.2.0"' "$app2/Cargo.toml" || fail "explicit target did not update Cargo.toml"
 [ "$(bash "$app2/scripts/kit-pin.sh" ai-wire)" = "v0.2.0" ] || fail "explicit target did not update pin script pin"
 
+# --- kit-doctor over a folder of app checkouts -----------------------------
+apps="$tmp/apps"
+mkdir -p "$apps/notes"
+printf 'not an app\n' > "$apps/notes/README.md"
+cp -a "$app" "$apps/alpha"
+cp -a "$app2" "$apps/beta"
+before=$(snap "$apps")
+KIT_DOCTOR_REMOTE="$remote" sh "$doctor" "$apps" > "$tmp/doctor-current.out" ||
+    fail "kit-doctor failed on a current folder"
+grep -qE '^APP[[:space:]]+PINNED[[:space:]]+NEWEST[[:space:]]+STATUS[[:space:]]+AGREE$' "$tmp/doctor-current.out" ||
+    fail "kit-doctor table header is missing"
+grep -qE '^alpha[[:space:]]+v0\.2\.0[[:space:]]+v0\.2\.0[[:space:]]+current[[:space:]]+yes$' "$tmp/doctor-current.out" ||
+    fail "kit-doctor did not mark alpha current and in agreement"
+grep -qE '^beta[[:space:]]+v0\.2\.0[[:space:]]+v0\.2\.0[[:space:]]+current[[:space:]]+yes$' "$tmp/doctor-current.out" ||
+    fail "kit-doctor did not mark beta current and in agreement"
+if grep -q 'notes' "$tmp/doctor-current.out"; then
+    fail "kit-doctor listed a folder that is not an ai-wire app"
+fi
+KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" >/dev/null ||
+    fail "kit-doctor --check failed when every app is current"
+KIT_UPGRADE_REMOTE="$remote" sh "$doctor" --check "$apps" >/dev/null ||
+    fail "kit-doctor did not honor KIT_UPGRADE_REMOTE fallback"
+[ "$before" = "$(snap "$apps")" ] || fail "kit-doctor changed app files"
+
+# A mismatched caller must show agree=no and fail --check.
+cp -a "$app2" "$apps/gamma"
+sed -i 's/kit_ref: v0.2.0/kit_ref: v0.1.0/' "$apps/gamma/.github/workflows/kit-check.yml"
+if KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" > "$tmp/doctor-disagree.out" 2>&1; then
+    fail "kit-doctor --check did not fail on a caller mismatch"
+fi
+grep -qE '^gamma[[:space:]]+v0\.2\.0[[:space:]]+v0\.2\.0[[:space:]]+current[[:space:]]+no$' "$tmp/doctor-disagree.out" ||
+    fail "kit-doctor did not flag the mismatched caller"
+sed -i 's/kit_ref: v0.1.0/kit_ref: v0.2.0/' "$apps/gamma/.github/workflows/kit-check.yml"
+KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" >/dev/null ||
+    fail "kit-doctor --check stayed red after fixing the caller"
+
+# One app back on v0.1.0 must be flagged and fail --check, then revert.
+rm -rf "$apps/beta"
+make_app "$apps/beta"
+KIT_DOCTOR_REMOTE="$remote" sh "$doctor" "$apps" > "$tmp/doctor-behind-table.out" ||
+    fail "kit-doctor table command failed on a behind app"
+grep -qE '^beta[[:space:]]+v0\.1\.0[[:space:]]+v0\.2\.0[[:space:]]+behind[[:space:]]+yes$' "$tmp/doctor-behind-table.out" ||
+    fail "kit-doctor did not flag beta as behind"
+if KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" > "$tmp/doctor-behind.out" 2>&1; then
+    fail "kit-doctor --check did not fail when an app is behind"
+fi
+grep -qE '^alpha[[:space:]]+v0\.2\.0[[:space:]]+v0\.2\.0[[:space:]]+current[[:space:]]+yes$' "$tmp/doctor-behind.out" ||
+    fail "kit-doctor stopped showing alpha as current"
+grep -qE '^beta[[:space:]]+v0\.1\.0[[:space:]]+v0\.2\.0[[:space:]]+behind[[:space:]]+yes$' "$tmp/doctor-behind.out" ||
+    fail "kit-doctor --check table did not flag beta as behind"
+rm -rf "$apps/beta"
+cp -a "$app2" "$apps/beta"
+KIT_DOCTOR_REMOTE="$remote" sh "$doctor" --check "$apps" >/dev/null ||
+    fail "kit-doctor --check stayed red after reverting beta"
+
+echo "kit-doctor ok"
 echo "ai-wire selftest passed"
