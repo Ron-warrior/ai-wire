@@ -1,6 +1,6 @@
 # ai-wire - state
 
-Updated: 2027-01-02 (round 13)
+Updated: 2027-01-02 (round 14)
 
 ## What it does
 
@@ -167,6 +167,33 @@ Rusk moved to rev `ea478eebe43ff91a473d2a9781041c0081b43ecc` in Round 4
 - Failure proof runs on deleted test branch `test/kit-version-guard` at that
   commit: old pin `v0.1.0` run `53249834847` failure; unknown pin `v9.9.9` run
   `53249834629` failure.
-- Adopters still call `kit-check.yml@v0.2.0`; the version guard is on `main`
-  after `v0.2.0`, so it applies to callers pinning a newer tag or `main` (or
-  once a new kit tag is cut). The `v0.2.0` tag is unchanged.
+- Round 13 closed with adopters still on `v0.2.0`; Round 14 cut `v0.3.0` and
+  moved both adopters onto it.
+
+## Round 14 (2027-01-02)
+
+- Cut annotated tag `v0.3.0` (tag object
+  `6f6b890074d9a5a031fe03b12752896c24a99978`) on commit
+  `22838581ba4e19463f3bd1fa4571ad9451287f7c`, which holds the kit-check
+  version guard, `docs/UPGRADE.md` and `TEMPLATE.md`. GitHub release `v0.3.0`
+  (id `507263052`) has no assets. Tag-head CI run `53251253737` is green.
+- Release notes list changes since `v0.2.0`, the exact three-line caller
+  snippet, the head commit, the green CI run, and the note that the guard now
+  fails an app stuck on an old tag line.
+- Adopters moved to `v0.3.0` in `Cargo.toml`, `Cargo.lock`, the wrapper pin
+  file/script, the kit-check workflow and README: glint
+  `5f5f141255f0cdb65a9e4e8b6940ae3b39d99e46`, rusk
+  `6ed696fc8245459d68221bb986dd521985d21df1`.
+  - glint: main build `53254609279` green (release `v0.3.6.72` built from
+    `5f5f141`); release-sync guard `53255153917` green.
+  - rusk: Build and publish release APK `53254608985` green (release
+    `v0.2.0.17` built from `6ed696f`); release-sync guard `53255323847` green.
+  - Both apps passed Kit check (`53254609213` glint, `53254609142` rusk) with
+    `pinned android-kit tag: v0.3.0` and checked-out android-kit commit
+    `20c00c867ec26fcbdc9c8e47d6706c08bb8f9668`.
+- Guard bite proof: temporary branch `r14-guard-bite` in glint (commit
+  `6cc9a76218a721301d46ff2894c63a7a4b3f7348`) set the pin back to `v0.2.0`;
+  Kit check run `53254996644` failed with the version error (`android-kit
+  pinned ref v0.2.0 is far behind newest kit tag v0.3.0 (pinned line v0.2,
+  newest line v0.3); upgrade with docs/UPGRADE.md`). Branch deleted.
+- Updated `docs/ADOPT.md`, `RELEASES.md` and this `STATE.md` for `v0.3.0`.

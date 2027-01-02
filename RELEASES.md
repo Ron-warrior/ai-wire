@@ -1,5 +1,5 @@
 # Releases
 
-- Unreleased (round 13) — kit-check fails loudly on old or unknown kit pins (names pinned ref and newest tag); docs/UPGRADE.md added.
+- v0.3.0 — Annotated tag cut at `22838581ba4e19463f3bd1fa4571ad9451287f7c` (tag object `6f6b890074d9a5a031fe03b12752896c24a99978`); includes the kit-check version guard (fails old or unknown pins), docs/UPGRADE.md and TEMPLATE.md; adopters moved to v0.3.0. CI run `53251253737` green.
 - v0.2.0 — Tag pin support in kit-check, release sync guard, adopter pin table and docs.
 - v0.1.0 — Initial ai-wire crate, tests and reusable kit-check workflow.
